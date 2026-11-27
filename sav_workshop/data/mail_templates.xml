@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. Appointment confirmed -->
+    <record id="mail_template_appointment" model="mail.template">
+        <field name="name">SAV: Appointment confirmed</field>
+        <field name="model_id" ref="model_sav_ticket"/>
+        <field name="subject">Your repair appointment {{ object.name }} is confirmed</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.client_id.id }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0; padding: 0; font-size: 14px;">
+    <p>Hello <t t-out="object.client_id.name or ''"/>,</p>
+    <p>Your repair appointment is confirmed.</p>
+    <ul>
+        <li>Reference: <strong><t t-out="object.name"/></strong></li>
+        <li>Device: <t t-out="object.appareil_id.name or ''"/></li>
+        <li>Pickup: <strong><t t-out="object.slot_id.slot_date"/> <t t-out="object.slot_id.display_time"/></strong></li>
+        <li>Address: <t t-out="object.pickup_address or ''"/></li>
+    </ul>
+    <p>Our delivery service will collect your device at this time. Delivery fees: <t t-out="'%.2f' % object.delivery_fee"/>.
+       If you decline our quote, only the delivery fees are invoiced.</p>
+    <p><a t-att-href="object.tracking_url" style="padding: 8px 16px; background-color: #3338CC; color: #ffffff; text-decoration: none; border-radius: 20px;">Follow my repair</a></p>
+    <p>Thank you for your trust.</p>
+</div>
+        </field>
+    </record>
+
+    <!-- 2. Device collected -->
+    <record id="mail_template_collected" model="mail.template">
+        <field name="name">SAV: Device collected</field>
+        <field name="model_id" ref="model_sav_ticket"/>
+        <field name="subject">We have collected your device ({{ object.name }})</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.client_id.id }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0; padding: 0; font-size: 14px;">
+    <p>Hello <t t-out="object.client_id.name or ''"/>,</p>
+    <p>Our delivery service has collected your <strong><t t-out="object.appareil_id.name or 'device'"/></strong>.
+       A technician will now diagnose it and send you a quote.</p>
+    <p>You can accept or decline the quote online as soon as it is ready.</p>
+    <p><a t-att-href="object.tracking_url" style="padding: 8px 16px; background-color: #3338CC; color: #ffffff; text-decoration: none; border-radius: 20px;">Follow my repair</a></p>
+    <p>Reference: <strong><t t-out="object.name"/></strong></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 3. Device ready -->
+    <record id="mail_template_ready" model="mail.template">
+        <field name="name">SAV: Device ready</field>
+        <field name="model_id" ref="model_sav_ticket"/>
+        <field name="subject">Your device is repaired and ready ({{ object.name }})</field>
+        <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="partner_to">{{ object.client_id.id }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0; padding: 0; font-size: 14px;">
+    <p>Hello <t t-out="object.client_id.name or ''"/>,</p>
+    <p>Good news: your <strong><t t-out="object.appareil_id.name or 'device'"/></strong> is repaired and ready.
+       It will be delivered back to you.</p>
+    <ul>
+        <li>Repair: <t t-out="'%.2f' % object.total"/></li>
+        <li>Delivery fees: <t t-out="'%.2f' % object.delivery_fee"/></li>
+        <li>Total to pay: <strong><t t-out="'%.2f' % (object.total + object.delivery_fee)"/></strong></li>
+    </ul>
+    <p>You can pay online before the delivery from your tracking page, or at delivery in cash or by card.</p>
+    <p><a t-att-href="object.tracking_url" style="padding: 8px 16px; background-color: #3338CC; color: #ffffff; text-decoration: none; border-radius: 20px;">Follow my repair</a></p>
+    <p>Reference: <strong><t t-out="object.name"/></strong></p>
+</div>
+        </field>
+    </record>
+
+</odoo>

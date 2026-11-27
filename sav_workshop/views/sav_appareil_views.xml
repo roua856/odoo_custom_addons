@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sav_appareil_form" model="ir.ui.view">
+        <field name="name">sav.appareil.form</field>
+        <field name="model">sav.appareil</field>
+        <field name="arch" type="xml">
+            <form string="Device">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="marque"/>
+                            <field name="numero_serie"/>
+                        </group>
+                        <group>
+                            <field name="type_appareil"/>
+                            <field name="client_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_sav_appareil_list" model="ir.ui.view">
+        <field name="name">sav.appareil.list</field>
+        <field name="model">sav.appareil</field>
+        <field name="arch" type="xml">
+            <list string="Devices">
+                <field name="name"/>
+                <field name="marque"/>
+                <field name="numero_serie"/>
+                <field name="type_appareil"/>
+                <field name="client_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_sav_appareil" model="ir.actions.act_window">
+        <field name="name">Devices</field>
+        <field name="res_model">sav.appareil</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_sav_root" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician,sav_workshop.group_sav_delivery" name="SAV Workshop" sequence="10"/>
+    <menuitem id="menu_sav_appareil" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician" name="Devices"
+              parent="menu_sav_root" action="action_sav_appareil" sequence="10"/>
+
+</odoo>

@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Form -->
+    <record id="view_sav_ticket_form" model="ir.ui.view">
+        <field name="name">sav.ticket.form</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Repair Ticket">
+                <header>
+                    <button name="action_collected" type="object" string="Equipment Collected"
+                            class="btn-primary" invisible="etat != 'rdv'" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"/>
+                    <button name="action_diagnostic" type="object" string="Start Diagnosis"
+                            class="btn-primary" invisible="etat != 'recu'" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician"/>
+                    <button name="action_send_quote" type="object" string="Send Quote"
+                            class="btn-primary" invisible="etat != 'diagnostic'" groups="sav_workshop.group_sav_technician"/>
+                    <button name="action_quote_accept" type="object" string="Quote Accepted"
+                            class="btn-primary" invisible="etat != 'devis'" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician"/>
+                    <button name="action_quote_reject" type="object" string="Quote Rejected"
+                            invisible="etat != 'devis'" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician"/>
+                    <button name="action_pret" type="object" string="Mark Ready"
+                            class="btn-primary" invisible="etat != 'en_reparation'" groups="sav_workshop.group_sav_technician"/>
+                    <button name="action_return" type="object" string="Return Device"
+                            class="btn-primary" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"
+                            invisible="returned_date or not (etat == 'pret' or (etat == 'annule' and collected_date))"/>
+                    <button name="action_register_payment" type="object" string="Record Payment" class="btn-primary"
+                            invisible="payment_state not in ('not_paid', 'partial')" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"/>
+                    <button name="action_create_invoice" type="object" string="Create Invoice"
+                            invisible="facture_id or etat not in ('pret', 'livre', 'annule')" groups="sav_workshop.group_sav_receptionist"/>
+                    <button name="action_view_invoice" type="object" string="View Invoice"
+                            invisible="not facture_id" groups="sav_workshop.group_sav_receptionist"/>
+                    <button name="action_commander_pieces" type="object" string="Order Parts"
+                            invisible="etat in ('livre', 'annule')" groups="sav_workshop.group_sav_technician"/>
+                    <button name="action_annuler" type="object" string="Cancel"
+                            invisible="etat not in ('rdv', 'recu', 'diagnostic')" groups="sav_workshop.group_sav_receptionist"/>
+                    <field name="etat" widget="statusbar"
+                           statusbar_visible="rdv,diagnostic,devis,en_reparation,pret,livre"/>
+                </header>
+                <field name="technician_overloaded" invisible="1"/>
+                <div class="alert alert-warning" role="alert"
+                     invisible="not technician_overloaded or etat in ('livre', 'annule')">
+                    <strong>Workload warning:</strong> this technician already has
+                    <field name="technician_open_count" class="oe_inline"/> open tickets.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_voir_achats" type="object"
+                                class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                    </div>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="client_id"/>
+                            <field name="appareil_id"/>
+                            <field name="technicien_id"/>
+                        </group>
+                        <group>
+                            <field name="date_reception"/>
+                            <field name="date_prevue"/>
+                            <field name="slot_id"/>
+                            <field name="fournisseur_id"/>
+                            <field name="facture_id"/>
+                            <field name="payment_state" widget="badge"
+                                   decoration-success="payment_state == 'paid'"
+                                   decoration-warning="payment_state in ('not_paid', 'partial')"/>
+                            <field name="amount_due"/>
+                            <field name="stock_picking_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Issue and Diagnosis">
+                            <group>
+                                <field name="panne"/>
+                                <field name="diagnostic"/>
+                            </group>
+                        </page>
+                        <page string="Quote: Parts and Cost">
+                            <field name="piece_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantite"/>
+                                    <field name="prix_unitaire"/>
+                                    <field name="sous_total"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer">
+                                <field name="main_oeuvre"/>
+                                <field name="total"/>
+                                <field name="delivery_fee"/>
+                            </group>
+                        </page>
+                        <page string="Pickup and Delivery">
+                            <group>
+                                <group>
+                                    <field name="pickup_address"/>
+                                    <field name="tracking_url" widget="url"/>
+                                </group>
+                                <group>
+                                    <field name="collected_date"/>
+                                    <field name="quote_sent_date"/>
+                                    <field name="returned_date"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- List -->
+    <record id="view_sav_ticket_list" model="ir.ui.view">
+        <field name="name">sav.ticket.list</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Tickets">
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="appareil_id"/>
+                <field name="technicien_id"/>
+                <field name="date_prevue"/>
+                <field name="etat" widget="badge"
+                       decoration-muted="etat == 'rdv'"
+                       decoration-info="etat == 'diagnostic'"
+                       decoration-primary="etat == 'devis'"
+                       decoration-warning="etat == 'en_reparation'"
+                       decoration-success="etat in ('pret', 'livre')"
+                       decoration-danger="etat == 'annule'"/>
+                <field name="total"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Kanban -->
+    <record id="view_sav_ticket_kanban" model="ir.ui.view">
+        <field name="name">sav.ticket.kanban</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="etat" records_draggable="false">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div><field name="client_id"/></div>
+                        <div class="text-muted"><field name="appareil_id"/></div>
+                        <div><field name="technicien_id"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Search -->
+    <record id="view_sav_ticket_search" model="ir.ui.view">
+        <field name="name">sav.ticket.search</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="technicien_id"/>
+                <filter name="my_tickets" string="My Tickets"
+                        domain="[('technicien_id.user_id', '=', uid)]"/>
+                <filter name="unassigned" string="Unassigned"
+                        domain="[('technicien_id', '=', False)]"/>
+                <filter name="appointments" string="Appointments to collect"
+                        domain="[('etat', '=', 'rdv')]"/>
+                <filter name="waiting_quote" string="Waiting for the customer's answer"
+                        domain="[('etat', '=', 'devis')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_tech" string="Technician"
+                            context="{'group_by': 'technicien_id'}"/>
+                    <filter name="group_status" string="Status"
+                            context="{'group_by': 'etat'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Delivery service: pickups -->
+    <record id="view_sav_ticket_pickup_list" model="ir.ui.view">
+        <field name="name">sav.ticket.pickup.list</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Pickups" create="false">
+                <field name="slot_id"/>
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="pickup_address"/>
+                <field name="appareil_id"/>
+                <button name="action_collected" type="object" string="Collected" icon="fa-truck" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Delivery service: returns -->
+    <record id="view_sav_ticket_return_list" model="ir.ui.view">
+        <field name="name">sav.ticket.return.list</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <list string="Returns" create="false">
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="pickup_address"/>
+                <field name="appareil_id"/>
+                <field name="etat" widget="badge"
+                       decoration-success="etat == 'pret'" decoration-danger="etat == 'annule'"/>
+                <field name="delivery_fee"/>
+                <field name="payment_state" widget="badge"
+                       decoration-success="payment_state == 'paid'"
+                       decoration-warning="payment_state in ('not_paid', 'partial')"/>
+                <field name="amount_due"/>
+                <button name="action_register_payment" type="object" string="Payment" icon="fa-money"
+                        invisible="payment_state not in ('not_paid', 'partial')" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"/>
+                <button name="action_return" type="object" string="Returned" icon="fa-truck" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_sav_ticket" model="ir.actions.act_window">
+        <field name="name">Repair Tickets</field>
+        <field name="res_model">sav.ticket</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <record id="action_sav_pickups" model="ir.actions.act_window">
+        <field name="name">Pickups</field>
+        <field name="res_model">sav.ticket</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('etat', '=', 'rdv')]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_sav_ticket_pickup_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_sav_ticket_form')})]"/>
+    </record>
+
+    <record id="action_sav_returns" model="ir.actions.act_window">
+        <field name="name">Returns</field>
+        <field name="res_model">sav.ticket</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('returned_date', '=', False), ('etat', 'in', ('pret', 'annule')),
+                              '|', ('etat', '=', 'pret'), ('collected_date', '!=', False)]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_sav_ticket_return_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_sav_ticket_form')})]"/>
+    </record>
+
+    <menuitem id="menu_sav_ticket" groups="sav_workshop.group_sav_receptionist,sav_workshop.group_sav_technician" name="Tickets"
+              parent="menu_sav_root" action="action_sav_ticket" sequence="5"/>
+    <menuitem id="menu_sav_pickups" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist" name="Pickups"
+              parent="menu_sav_root" action="action_sav_pickups" sequence="6"/>
+    <menuitem id="menu_sav_returns" groups="sav_workshop.group_sav_delivery,sav_workshop.group_sav_receptionist" name="Returns"
+              parent="menu_sav_root" action="action_sav_returns" sequence="7"/>
+
+    <!-- Admin / reception: calendar of the booked appointments -->
+    <record id="view_sav_ticket_calendar" model="ir.ui.view">
+        <field name="name">sav.ticket.calendar</field>
+        <field name="model">sav.ticket</field>
+        <field name="arch" type="xml">
+            <calendar string="Appointments" date_start="appointment_start" date_stop="appointment_stop"
+                      color="etat" mode="week" quick_create="0" event_open_popup="1" create="0">
+                <field name="client_id"/>
+                <field name="appareil_id"/>
+                <field name="pickup_address"/>
+                <field name="etat"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_sav_calendar" model="ir.actions.act_window">
+        <field name="name">Appointment Calendar</field>
+        <field name="res_model">sav.ticket</field>
+        <field name="view_mode">calendar,list,form</field>
+        <field name="domain">[('slot_id', '!=', False)]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'calendar', 'view_id': ref('view_sav_ticket_calendar')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_sav_ticket_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_sav_ticket_form')})]"/>
+    </record>
+
+    <menuitem id="menu_sav_calendar" name="Appointment Calendar" groups="sav_workshop.group_sav_receptionist"
+              parent="menu_sav_root" action="action_sav_calendar" sequence="4"/>
+
+</odoo>

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_sav_slot_list" model="ir.ui.view">
+        <field name="name">sav.slot.list</field>
+        <field name="model">sav.slot</field>
+        <field name="arch" type="xml">
+            <list string="Appointment Slots" editable="bottom" decoration-muted="state == 'disabled'">
+                <field name="slot_date"/>
+                <field name="hour_start" widget="float_time"/>
+                <field name="hour_end" widget="float_time"/>
+                <field name="state" widget="badge" readonly="1"
+                       decoration-success="state == 'available'"
+                       decoration-warning="state == 'booked'"
+                       decoration-danger="state == 'disabled'"/>
+                <field name="note"/>
+                <button name="action_disable" type="object" icon="fa-ban" title="Disable this slot"
+                        invisible="state != 'available'"/>
+                <button name="action_enable" type="object" icon="fa-check-circle" title="Enable this slot"
+                        invisible="state != 'disabled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_sav_slot_search" model="ir.ui.view">
+        <field name="name">sav.slot.search</field>
+        <field name="model">sav.slot</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="slot_date"/>
+                <filter name="available" string="Available" domain="[('state', '=', 'available')]"/>
+                <filter name="booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="disabled" string="Disabled" domain="[('state', '=', 'disabled')]"/>
+                <filter name="upcoming" string="Upcoming"
+                        domain="[('slot_date', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_date" string="Date" context="{'group_by': 'slot_date:day'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_sav_slot" model="ir.actions.act_window">
+        <field name="name">Appointments</field>
+        <field name="res_model">sav.slot</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_upcoming': 1}</field>
+    </record>
+
+    <!-- Bulk disable / enable from the list (select lines > Actions) -->
+    <record id="action_server_slot_disable" model="ir.actions.server">
+        <field name="name">Disable slots (lunch, holiday, closed)</field>
+        <field name="model_id" ref="model_sav_slot"/>
+        <field name="binding_model_id" ref="model_sav_slot"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_disable()</field>
+    </record>
+    <record id="action_server_slot_enable" model="ir.actions.server">
+        <field name="name">Enable slots</field>
+        <field name="model_id" ref="model_sav_slot"/>
+        <field name="binding_model_id" ref="model_sav_slot"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">records.action_enable()</field>
+    </record>
+
+    <!-- Generator wizard -->
+    <record id="view_sav_slot_generator_form" model="ir.ui.view">
+        <field name="name">sav.slot.generator.form</field>
+        <field name="model">sav.slot.generator</field>
+        <field name="arch" type="xml">
+            <form string="Generate Appointment Slots">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="skip_weekends"/>
+                    </group>
+                    <group>
+                        <field name="hour_start" widget="float_time"/>
+                        <field name="hour_end" widget="float_time"/>
+                        <field name="duration" widget="float_time"/>
+                        <field name="lunch_start" widget="float_time"/>
+                        <field name="lunch_end" widget="float_time"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sav_slot_generator" model="ir.actions.act_window">
+        <field name="name">Generate Slots</field>
+        <field name="res_model">sav.slot.generator</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_sav_slot" groups="sav_workshop.group_sav_receptionist" name="Appointments"
+              parent="menu_sav_root" action="action_sav_slot" sequence="8"/>
+    <menuitem id="menu_sav_slot_generator" groups="sav_workshop.group_sav_receptionist" name="Generate Slots"
+              parent="menu_sav_root" action="action_sav_slot_generator" sequence="9"/>
+
+</odoo>

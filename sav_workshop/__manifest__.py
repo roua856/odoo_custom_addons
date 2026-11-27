@@ -1,0 +1,23 @@
+{
+    'name': 'SAV Workshop',
+    'version': '1.0',
+    'summary': 'Repair workshop: online appointments, pickup, quotes, tracking and unpaid-invoice blocking',
+    'depends': ['base', 'contacts', 'sale', 'account', 'mail', 'purchase', 'hr', 'stock', 'website_sale', 'account_payment'],
+    'data': [
+        'security/sav_security.xml',
+        'security/ir.model.access.csv',
+        'data/sequence.xml',
+        'data/mail_templates.xml',
+        'views/sav_appareil_views.xml',
+        'views/sav_ticket_views.xml',
+        'views/sav_slot_views.xml',
+        'views/sav_payment_views.xml',
+        'views/sav_piece_views.xml',
+        'views/res_partner_views.xml',
+        'views/hr_employee_views.xml',
+        'views/website_templates.xml',
+    ],
+    'application': True,
+    'installable': True,
+    'license': 'LGPL-3',
+}

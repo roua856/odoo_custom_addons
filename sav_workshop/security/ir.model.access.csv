@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_sav_appareil_receptionist,sav.appareil.receptionist,model_sav_appareil,sav_workshop.group_sav_receptionist,1,1,1,0
+access_sav_appareil_technician,sav.appareil.technician,model_sav_appareil,sav_workshop.group_sav_technician,1,0,0,0
+access_sav_appareil_delivery,sav.appareil.delivery,model_sav_appareil,sav_workshop.group_sav_delivery,1,0,0,0
+access_sav_appareil_admin,sav.appareil.admin,model_sav_appareil,base.group_system,1,1,1,1
+access_sav_ticket_receptionist,sav.ticket.receptionist,model_sav_ticket,sav_workshop.group_sav_receptionist,1,1,1,0
+access_sav_ticket_technician,sav.ticket.technician,model_sav_ticket,sav_workshop.group_sav_technician,1,1,0,0
+access_sav_ticket_delivery,sav.ticket.delivery,model_sav_ticket,sav_workshop.group_sav_delivery,1,1,0,0
+access_sav_ticket_admin,sav.ticket.admin,model_sav_ticket,base.group_system,1,1,1,1
+access_sav_piece_receptionist,sav.piece.receptionist,model_sav_piece,sav_workshop.group_sav_receptionist,1,0,0,0
+access_sav_piece_technician,sav.piece.technician,model_sav_piece,sav_workshop.group_sav_technician,1,1,1,1
+access_sav_piece_delivery,sav.piece.delivery,model_sav_piece,sav_workshop.group_sav_delivery,1,0,0,0
+access_sav_piece_admin,sav.piece.admin,model_sav_piece,base.group_system,1,1,1,1
+access_sav_slot_receptionist,sav.slot.receptionist,model_sav_slot,sav_workshop.group_sav_receptionist,1,1,1,1
+access_sav_slot_technician,sav.slot.technician,model_sav_slot,sav_workshop.group_sav_technician,1,0,0,0
+access_sav_slot_delivery,sav.slot.delivery,model_sav_slot,sav_workshop.group_sav_delivery,1,0,0,0
+access_sav_slot_admin,sav.slot.admin,model_sav_slot,base.group_system,1,1,1,1

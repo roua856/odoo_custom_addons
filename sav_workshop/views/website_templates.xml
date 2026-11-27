@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Website menu entries -->
+    <record id="menu_repair_request" model="website.menu">
+        <field name="name">Repair Request</field>
+        <field name="url">/repair-request</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">60</field>
+    </record>
+    <record id="menu_repair_status" model="website.menu">
+        <field name="name">Track my repair</field>
+        <field name="url">/repair-status</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">70</field>
+    </record>
+
+    <!-- Appointment request form (follows the website theme colours) -->
+    <template id="repair_request_page" name="Repair Request Form">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="bg-primary text-white py-5">
+                    <div class="container py-3">
+                        <h1 class="display-5 fw-bold mb-3">Book a repair appointment</h1>
+                        <p class="lead mb-0">
+                            Choose a time, and our delivery service collects your device at your address.
+                        </p>
+                    </div>
+                </section>
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-8">
+                            <div class="card shadow-sm border-0">
+                                <div class="card-body p-4 p-md-5">
+                                    <div t-if="error" class="alert alert-danger" role="alert">
+                                        <t t-out="error"/>
+                                    </div>
+                                    <form action="/repair-request/submit" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <h5 class="text-primary mb-3"><i class="fa fa-user me-2"/>Your details</h5>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label" for="name">Name *</label>
+                                                <input type="text" class="form-control" name="name" id="name"
+                                                       required="required" t-att-value="values.get('name')"/>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label" for="phone">Phone</label>
+                                                <input type="text" class="form-control" name="phone" id="phone"
+                                                       t-att-value="values.get('phone')"/>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="email">Email *</label>
+                                            <input type="email" class="form-control" name="email" id="email"
+                                                   required="required" t-att-value="values.get('email')"/>
+                                        </div>
+                                        <div class="mb-4">
+                                            <label class="form-label" for="address">Pickup address *</label>
+                                            <textarea class="form-control" name="address" id="address" rows="2"
+                                                      required="required"
+                                                      placeholder="Street, city, access details"><t t-out="values.get('address')"/></textarea>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="fa fa-calendar me-2"/>Appointment</h5>
+                                        <div class="mb-4">
+                                            <label class="form-label" for="slot_id">Pickup time *</label>
+                                            <select class="form-select" name="slot_id" id="slot_id" required="required">
+                                                <option value="">Choose a time...</option>
+                                                <t t-foreach="slot_groups" t-as="group">
+                                                    <optgroup t-att-label="group['label']">
+                                                        <t t-foreach="group['slots']" t-as="slot">
+                                                            <option t-att-value="slot.id"
+                                                                    t-att-selected="values.get('slot_id') == str(slot.id)">
+                                                                <t t-out="slot.display_time"/>
+                                                            </option>
+                                                        </t>
+                                                    </optgroup>
+                                                </t>
+                                            </select>
+                                            <p t-if="not slot_groups" class="text-danger small mt-2 mb-0">
+                                                No appointment is available at the moment. Please come back soon.
+                                            </p>
+                                            <p t-else="" class="text-muted small mt-2 mb-0">
+                                                Only free times are shown.
+                                            </p>
+                                        </div>
+
+                                        <h5 class="text-primary mb-3"><i class="fa fa-mobile me-2"/>Your device</h5>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="device_name">Device (model) *</label>
+                                            <input type="text" class="form-control" name="device_name" id="device_name"
+                                                   required="required" placeholder="e.g. Samsung Galaxy A54"
+                                                   t-att-value="values.get('device_name')"/>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label" for="device_type">Type</label>
+                                                <select class="form-select" name="device_type" id="device_type">
+                                                    <t t-foreach="device_types" t-as="dtype">
+                                                        <option t-att-value="dtype[0]"
+                                                                t-att-selected="values.get('device_type') == dtype[0]">
+                                                            <t t-out="dtype[1]"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label" for="brand">Brand</label>
+                                                <input type="text" class="form-control" name="brand" id="brand"
+                                                       t-att-value="values.get('brand')"/>
+                                            </div>
+                                            <div class="col-md-4 mb-3">
+                                                <label class="form-label" for="serial">Serial number</label>
+                                                <input type="text" class="form-control" name="serial" id="serial"
+                                                       t-att-value="values.get('serial')"/>
+                                            </div>
+                                        </div>
+                                        <div class="mb-4">
+                                            <label class="form-label" for="issue">Describe the problem *</label>
+                                            <textarea class="form-control" name="issue" id="issue" rows="4"
+                                                      required="required"><t t-out="values.get('issue')"/></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary btn-lg rounded-pill w-100">
+                                            Book my appointment
+                                        </button>
+                                        <p class="text-muted small text-center mt-3 mb-0">
+                                            Delivery fees apply. If you decline the quote, you only pay the delivery fees.
+                                        </p>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- Confirmation -->
+    <template id="repair_request_thanks" name="Repair Request Sent">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6">
+                            <div class="card shadow-sm border-0 text-center">
+                                <div class="card-body p-5">
+                                    <i class="fa fa-check-circle fa-4x text-success mb-4"/>
+                                    <h1 class="h2 mb-3">Appointment booked</h1>
+                                    <p class="mb-1 text-muted">Your repair reference</p>
+                                    <p class="display-6 fw-bold text-primary mb-3"><t t-out="ticket.name"/></p>
+                                    <p class="mb-1">Pickup on <strong><t t-out="slot.name"/></strong></p>
+                                    <p class="text-muted"><t t-out="ticket.pickup_address"/></p>
+                                    <a t-att-href="'/repair/track/%s' % ticket.access_token"
+                                       class="btn btn-primary rounded-pill me-2">Follow my repair</a>
+                                    <a href="/shop" class="btn btn-outline-secondary rounded-pill">Browse the shop</a>
+                                    <p class="text-muted small mt-4 mb-0">
+                                        Keep this reference: you can follow your repair at any time from
+                                        "Track my repair".
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- Look up a repair -->
+    <template id="repair_status_page" name="Track My Repair">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-5">
+                            <div class="card shadow-sm border-0">
+                                <div class="card-body p-4 p-md-5">
+                                    <h1 class="h3 mb-3">Track my repair</h1>
+                                    <p class="text-muted">Enter your repair reference and the email you used.</p>
+                                    <div t-if="error" class="alert alert-danger" role="alert"><t t-out="error"/></div>
+                                    <form action="/repair-status/lookup" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="reference">Reference *</label>
+                                            <input type="text" class="form-control" name="reference" id="reference"
+                                                   required="required" placeholder="SAV/2026/0001"
+                                                   t-att-value="values.get('reference')"/>
+                                        </div>
+                                        <div class="mb-4">
+                                            <label class="form-label" for="email">Email *</label>
+                                            <input type="email" class="form-control" name="email" id="email"
+                                                   required="required" t-att-value="values.get('email')"/>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary rounded-pill w-100">Show my repair</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+    <!-- Repair tracking page -->
+    <template id="repair_tracking_page" name="Repair Tracking">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure">
+                <section class="container py-5">
+                    <p class="text-muted mb-1">Repair</p>
+                    <h1 class="mb-1"><t t-out="ticket.name"/></h1>
+                    <p class="text-muted"><t t-out="ticket.appareil_id.name"/>
+                        <t t-if="ticket.appareil_id.marque"> (<t t-out="ticket.appareil_id.marque"/>)</t></p>
+
+                    <!-- Timeline -->
+                    <div class="d-flex flex-wrap my-4">
+                        <t t-foreach="steps" t-as="step">
+                            <div class="text-center px-2 mb-3" style="min-width:110px;flex:1">
+                                <div t-attf-class="rounded-circle d-inline-flex align-items-center justify-content-center #{'bg-primary text-white' if step['status'] == 'done' else ('border border-primary border-2 text-primary bg-white' if step['status'] == 'current' else 'bg-light text-muted border')}"
+                                     style="width:44px;height:44px">
+                                    <i t-if="step['status'] == 'done'" class="fa fa-check"/>
+                                    <i t-elif="step['status'] == 'current'" class="fa fa-circle"/>
+                                    <t t-else=""><t t-out="step_index + 1"/></t>
+                                </div>
+                                <div t-attf-class="small mt-2 #{'fw-bold' if step['status'] == 'current' else ''}">
+                                    <t t-out="step['label']"/>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="alert alert-info" role="alert"><t t-out="status_message"/></div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                                <h5 class="mb-3">Appointment and pickup</h5>
+                                <p class="mb-1" t-if="ticket.slot_id">Pickup time: <strong><t t-out="ticket.slot_id.name"/></strong></p>
+                                <p class="mb-1" t-if="ticket.pickup_address">Address: <t t-out="ticket.pickup_address"/></p>
+                                <p class="mb-1" t-if="ticket.collected_date">Collected on: <t t-out="ticket.collected_date"/></p>
+                                <p class="mb-1" t-if="ticket.returned_date">Returned on: <t t-out="ticket.returned_date"/></p>
+                                <p class="mb-0" t-if="ticket.technicien_id">Technician: <t t-out="ticket.technicien_id.name"/></p>
+                            </div></div>
+                        </div>
+                        <div class="col-md-6" t-if="ticket.diagnostic">
+                            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                                <h5 class="mb-3">Diagnosis</h5>
+                                <p class="mb-0"><t t-out="ticket.diagnostic"/></p>
+                            </div></div>
+                        </div>
+                    </div>
+
+                    <!-- Quote -->
+                    <div class="card border-0 shadow-sm mt-4" t-if="ticket.quote_sent_date">
+                        <div class="card-body">
+                            <h5 class="mb-3">Your quote</h5>
+                            <table class="table">
+                                <thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Amount</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="ticket.piece_ids" t-as="piece">
+                                        <td><t t-out="piece.product_id.display_name"/></td>
+                                        <td class="text-end"><t t-out="piece.quantite"/></td>
+                                        <td class="text-end"><t t-out="'%.2f' % piece.sous_total"/></td>
+                                    </tr>
+                                    <tr t-if="ticket.main_oeuvre">
+                                        <td>Labor</td><td class="text-end">1</td>
+                                        <td class="text-end"><t t-out="'%.2f' % ticket.main_oeuvre"/></td>
+                                    </tr>
+                                    <tr class="fw-bold">
+                                        <td colspan="2">Repair total</td>
+                                        <td class="text-end"><t t-out="'%.2f' % ticket.total"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2">Delivery fees</td>
+                                        <td class="text-end"><t t-out="'%.2f' % ticket.delivery_fee"/></td>
+                                    </tr>
+                                    <tr class="fw-bold">
+                                        <td colspan="2">Total if you accept</td>
+                                        <td class="text-end"><t t-out="'%.2f' % (ticket.total + ticket.delivery_fee)"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p class="text-muted small">
+                                If you decline, your device is returned unrepaired and you only pay the
+                                delivery fees (<t t-out="'%.2f' % ticket.delivery_fee"/>).
+                            </p>
+                            <div t-if="ticket.etat == 'devis'" class="d-flex gap-2">
+                                <form t-attf-action="/repair/track/#{ticket.access_token}/decision" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="decision" value="accept"/>
+                                    <button type="submit" class="btn btn-primary rounded-pill">Accept the quote</button>
+                                </form>
+                                <form t-attf-action="/repair/track/#{ticket.access_token}/decision" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="decision" value="reject"/>
+                                    <button type="submit" class="btn btn-outline-danger rounded-pill">Decline the quote</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invoice -->
+                    <div class="card border-0 shadow-sm mt-4"
+                         t-if="ticket.facture_id and ticket.facture_id.state == 'posted'">
+                        <div class="card-body">
+                            <h5 class="mb-2">Invoice</h5>
+                            <p class="mb-1">Amount: <strong><t t-out="'%.2f' % ticket.facture_id.amount_total"/></strong>
+                                <t t-if="ticket.facture_id.payment_state not in ('paid', 'in_payment')">
+                                    (still due: <t t-out="'%.2f' % ticket.facture_id.amount_residual"/>)
+                                </t>
+                            </p>
+                            <p class="mb-2">
+                                <t t-if="ticket.facture_id.payment_state in ('paid', 'in_payment')">
+                                    <span class="badge text-bg-success">Paid</span>
+                                </t>
+                                <t t-else=""><span class="badge text-bg-warning">Payment due</span></t>
+                            </p>
+                            <t t-if="invoice_url">
+                                <a t-att-href="invoice_url" class="btn btn-primary rounded-pill me-2">Pay online</a>
+                                <span class="text-muted small">or pay at delivery, in cash or by card.</span>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+
+</odoo>
